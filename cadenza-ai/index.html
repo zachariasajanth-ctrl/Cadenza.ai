@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cadenza.ai — Music Theory Tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1612;
+    --ink-soft: #4a3f2f;
+    --paper: #f5efe4;
+    --paper-2: #ebe3d3;
+    --paper-3: #ddd0b8;
+    --gold: #b8893a;
+    --gold-deep: #8a6420;
+    --rouge: #a8392c;
+    --moss: #4a6741;
+    --line: rgba(26, 22, 18, 0.18);
+    --shadow: 0 2px 8px rgba(26, 22, 18, 0.08), 0 12px 32px rgba(26, 22, 18, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Fraunces', Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(184, 137, 58, 0.10), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(168, 57, 44, 0.07), transparent 50%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+  }
+  .app { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  /* HEADER */
+  header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 28px; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .logo-mark { font-family: 'Fraunces', serif; font-size: 38px; font-weight: 300; font-style: italic; letter-spacing: -0.02em; color: var(--gold-deep); line-height: 1; }
+  .logo-mark::after { content: '♪'; color: var(--rouge); margin-left: 4px; font-style: normal; }
+  .logo-suffix { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-style: normal; font-weight: 600; color: var(--rouge); letter-spacing: 0.05em; vertical-align: super; margin-left: 2px; }
+  .brand-meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); opacity: 0.55; padding-bottom: 4px; }
+  .header-right { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.7; padding-bottom: 4px; display: flex; gap: 10px; align-items: center; }
+  .pill { padding: 5px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper-2); }
+  .reset-btn { background: none; border: 1px solid var(--line); color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { background: var(--ink); color: var(--paper); }
+
+  /* ONBOARDING */
+  .onboard { max-width: 760px; margin: 30px auto; padding: 24px 20px; }
+  .onboard h1 { font-size: clamp(38px, 6vw, 64px); font-weight: 300; line-height: 0.98; letter-spacing: -0.03em; text-align: center; margin-bottom: 14px; }
+  .onboard h1 em { font-style: italic; color: var(--gold-deep); }
+  .onboard .tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--rouge); margin-bottom: 18px; text-align: center; }
+  .onboard p.lede { font-size: 17px; line-height: 1.5; max-width: 500px; margin: 0 auto 32px; opacity: 0.78; text-align: center; }
+
+  .step { display: none; }
+  .step.active { display: block; animation: fadeUp 0.5s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .step-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; opacity: 0.5; margin-bottom: 12px; text-align: center; }
+  .step h2 { font-size: 26px; font-weight: 400; text-align: center; margin-bottom: 24px; font-style: italic; }
+
+  .family-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .family-card, .instrument-card, .level-card {
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 4px;
+    padding: 20px 14px; text-align: center; cursor: pointer; transition: all 0.25s ease;
+  }
+  .family-card:hover, .instrument-card:hover, .level-card:hover {
+    transform: translateY(-2px); border-color: var(--gold); background: var(--paper); box-shadow: var(--shadow);
+  }
+  .family-card.selected, .instrument-card.selected, .level-card.selected {
+    background: var(--ink); color: var(--paper); border-color: var(--ink);
+  }
+  .family-icon { font-size: 30px; margin-bottom: 6px; display: block; font-family: 'Fraunces'; font-style: italic; color: var(--gold-deep); }
+  .selected .family-icon { color: var(--gold); }
+  .family-name { font-size: 14px; font-weight: 500; letter-spacing: 0.03em; }
+  .family-sub { font-family: 'JetBrains Mono', monospace; font-size: 9px; opacity: 0.55; letter-spacing: 0.15em; margin-top: 4px; text-transform: uppercase; }
+
+  .instrument-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .instrument-card { padding: 16px 12px; }
+  .instrument-name { font-size: 15px; font-style: italic; }
+
+  .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+  @media (max-width: 600px) { .level-grid { grid-template-columns: 1fr; } }
+  .level-card { padding: 22px 16px; text-align: left; }
+  .level-card h3 { font-size: 20px; font-style: italic; margin-bottom: 6px; }
+  .level-card p { font-size: 13px; opacity: 0.75; line-height: 1.4; }
+  .level-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: 0.5; letter-spacing: 0.2em; margin-bottom: 8px; }
+
+  .nav-row { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+  .btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; padding: 12px 24px; border-radius: 24px; border: 1px solid var(--ink); cursor: pointer; transition: all 0.2s; background: none; color: var(--ink); }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: var(--rouge); border-color: var(--rouge); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn:disabled:hover { background: none; color: var(--ink); }
+
+  /* MAIN APP LAYOUT */
+  .main-layout { display: none; grid-template-columns: 260px 1fr; gap: 28px; }
+  .main-layout.active { display: grid; }
+  @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
+
+  /* SIDEBAR */
+  .sidebar { background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 20px; height: fit-content; position: sticky; top: 20px; }
+  .sidebar h4 { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.55; margin-bottom: 12px; }
+  .mode-list { list-style: none; margin-bottom: 20px; }
+  .mode-list li { padding: 10px 12px; border-radius: 4px; cursor: pointer; font-size: 15px; transition: all 0.2s; display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
+  .mode-list li:hover { background: var(--paper-3); }
+  .mode-list li.active { background: var(--ink); color: var(--paper); }
+  .mode-list li .mode-icon { font-style: italic; color: var(--gold-deep); width: 18px; text-align: center; }
+  .mode-list li.active .mode-icon { color: var(--gold); }
+
+  /* MAIN PANEL */
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 28px; min-height: 600px; }
+  .panel-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px; }
+  .panel-header h2 { font-size: 28px; font-weight: 400; font-style: italic; }
+  .panel-header .meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: 0.55; letter-spacing: 0.2em; text-transform: uppercase; }
+
+  /* LESSON / CHAT */
+  .lesson-area { display: flex; flex-direction: column; gap: 16px; }
+  .topic-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .topic-pill { background: var(--paper-2); border: 1px solid var(--line); padding: 6px 14px; border-radius: 16px; font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: 'Fraunces', serif; font-style: italic; }
+  .topic-pill:hover { background: var(--gold); color: var(--paper); border-color: var(--gold); }
+
+  .chat-messages { max-height: 480px; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; gap: 14px; }
+  .chat-messages::-webkit-scrollbar { width: 6px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--paper-3); border-radius: 3px; }
+
+  .msg { padding: 16px 20px; border-radius: 14px; max-width: 92%; line-height: 1.65; font-size: 15.5px; animation: msgIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .msg.user { background: var(--ink); color: var(--paper); align-self: flex-end; border-bottom-right-radius: 3px; font-size: 15px; }
+  .msg.ai {
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+    border: 1px solid var(--line);
+    align-self: flex-start;
+    border-bottom-left-radius: 3px;
+    box-shadow: 0 1px 2px rgba(26,22,18,0.04), 0 4px 12px rgba(26,22,18,0.05);
+    position: relative;
+    padding-left: 24px;
+  }
+  .msg.ai::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 3px;
+    background: linear-gradient(180deg, var(--gold) 0%, var(--rouge) 100%);
+    border-radius: 0 2px 2px 0;
+  }
+  .msg.ai p { margin-bottom: 12px; }
+  .msg.ai p:last-child { margin-bottom: 0; }
+  .msg.ai strong { color: var(--gold-deep); font-weight: 600; letter-spacing: 0.01em; }
+  .msg.ai em { color: var(--rouge); font-style: italic; }
+  .msg.ai code { background: var(--paper-3); padding: 2px 6px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink); }
+  .msg.ai .visual-block { margin: 16px 0; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; box-shadow: inset 0 1px 2px rgba(26,22,18,0.03); }
+  .msg.ai .visual-block:first-child { margin-top: 4px; }
+  .msg.ai .visual-block button { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; }
+
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Thinking state */
+  .msg.ai.thinking-msg { padding: 18px 24px 18px 24px; display: inline-flex; align-items: center; gap: 12px; }
+  .msg.ai.thinking-msg::before { top: 16px; bottom: 16px; }
+  .thinking-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.55; }
+  .thinking-dots { display: inline-flex; gap: 5px; align-items: center; }
+  .thinking-dots span {
+    width: 7px; height: 7px;
+    background: var(--gold-deep);
+    border-radius: 50%;
+    animation: thinkBounce 1.3s infinite ease-in-out;
+  }
+  .thinking-dots span:nth-child(1) { animation-delay: 0s; }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.18s; background: var(--rouge); }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes thinkBounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .chat-input-row { display: flex; gap: 10px; margin-top: 16px; }
+  .chat-input { flex: 1; background: var(--paper-2); border: 1px solid var(--line); border-radius: 24px; padding: 12px 20px; font-family: 'Fraunces', serif; font-size: 15px; color: var(--ink); outline: none; transition: all 0.2s; }
+  .chat-input:focus { border-color: var(--gold); background: var(--paper); }
+  .send-btn { background: var(--ink); color: var(--paper); border: none; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; font-size: 18px; transition: all 0.2s; flex-shrink: 0; }
+  .send-btn:hover { background: var(--rouge); transform: scale(1.05); }
+
+  /* VISUAL ELEMENTS */
+  .staff-container, .keyboard-container, .fretboard-container, .drum-container { background: var(--paper); padding: 12px; border-radius: 4px; overflow-x: auto; }
+  .staff-container svg, .keyboard-container svg, .fretboard-container svg, .drum-container svg { display: block; margin: 0 auto; }
+
+  /* METRONOME */
+  .metronome { text-align: center; padding: 20px; }
+  .metro-display { font-family: 'Fraunces', serif; font-size: 90px; font-weight: 300; font-style: italic; color: var(--gold-deep); margin: 10px 0; line-height: 1; }
+  .metro-bpm-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; opacity: 0.55; text-transform: uppercase; }
+  .metro-slider { width: 100%; max-width: 400px; margin: 20px auto; display: block; -webkit-appearance: none; height: 4px; background: var(--paper-3); border-radius: 2px; outline: none; }
+  .metro-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; background: var(--rouge); border-radius: 50%; cursor: pointer; }
+  .metro-slider::-moz-range-thumb { width: 22px; height: 22px; background: var(--rouge); border-radius: 50%; cursor: pointer; border: none; }
+  .metro-beats { display: flex; gap: 8px; justify-content: center; margin: 24px 0; }
+  .beat-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--paper-3); border: 1px solid var(--line); transition: all 0.1s; }
+  .beat-dot.active { background: var(--rouge); transform: scale(1.3); box-shadow: 0 0 12px var(--rouge); }
+  .beat-dot.downbeat { width: 28px; height: 28px; }
+  .metro-controls { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .time-sig-select { background: var(--paper-2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 20px; font-family: 'Fraunces', serif; font-size: 14px; cursor: pointer; }
+
+  /* EAR TRAINING */
+  .ear-area { text-align: center; padding: 16px; }
+  .ear-mode-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+  .ear-tab { padding: 8px 16px; border: 1px solid var(--line); border-radius: 20px; cursor: pointer; font-size: 13px; transition: all 0.2s; background: var(--paper-2); font-family: 'Fraunces', serif; font-style: italic; }
+  .ear-tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .ear-play-btn { background: var(--rouge); color: var(--paper); border: none; padding: 18px 36px; border-radius: 32px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; margin: 14px 0 22px; }
+  .ear-play-btn:hover { background: var(--gold-deep); transform: scale(1.03); }
+  .ear-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; max-width: 600px; margin: 0 auto; }
+  .ear-option { padding: 12px 14px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; transition: all 0.2s; font-family: 'Fraunces', serif; font-style: italic; font-size: 14px; }
+  .ear-option:hover { border-color: var(--gold); background: var(--paper); }
+  .ear-option.correct { background: var(--moss); color: var(--paper); border-color: var(--moss); }
+  .ear-option.wrong { background: var(--rouge); color: var(--paper); border-color: var(--rouge); }
+  .ear-feedback { margin-top: 18px; font-size: 18px; font-style: italic; min-height: 28px; }
+  .ear-score { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; opacity: 0.65; margin-top: 14px; }
+
+  /* QUIZ */
+  .quiz-area { padding: 12px; }
+  .quiz-topic-select { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; justify-content: center; }
+  .quiz-question { font-size: 20px; font-style: italic; text-align: center; margin: 22px 0; line-height: 1.4; }
+  .quiz-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 600px; margin: 0 auto; }
+  @media (max-width: 500px) { .quiz-options { grid-template-columns: 1fr; } }
+  .quiz-option { padding: 14px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; transition: all 0.2s; font-family: 'Fraunces', serif; font-size: 15px; text-align: center; }
+  .quiz-option:hover { border-color: var(--gold); }
+  .quiz-option.correct { background: var(--moss); color: var(--paper); border-color: var(--moss); }
+  .quiz-option.wrong { background: var(--rouge); color: var(--paper); border-color: var(--rouge); }
+  .quiz-stats { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; opacity: 0.65; margin-bottom: 16px; }
+  .quiz-visual { display: flex; justify-content: center; margin: 16px 0; }
+
+  /* Progress indicator */
+  .progress-dots { display: flex; justify-content: center; gap: 8px; margin: 30px 0 12px; }
+  .progress-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--paper-3); border: 1px solid var(--line); }
+  .progress-dot.active { background: var(--rouge); border-color: var(--rouge); }
+  .progress-dot.done { background: var(--gold-deep); border-color: var(--gold-deep); }
+
+  /* WebLLM loading state */
+  .webllm-loader {
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin: 12px 0;
+    box-shadow: 0 4px 16px rgba(184, 137, 58, 0.10);
+  }
+  .webllm-loader h4 {
+    font-family: 'Fraunces', serif; font-size: 18px; font-style: italic; color: var(--gold-deep);
+    margin-bottom: 6px;
+  }
+  .webllm-loader p {
+    font-size: 13px; opacity: 0.78; line-height: 1.5; margin-bottom: 14px;
+  }
+  .webllm-progress-bar {
+    height: 6px; background: var(--paper-3); border-radius: 3px; overflow: hidden; margin-bottom: 8px;
+  }
+  .webllm-progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold) 0%, var(--rouge) 100%);
+    transition: width 0.3s ease; width: 0%;
+  }
+  .webllm-progress-text {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; opacity: 0.65;
+  }
+  .webllm-error {
+    background: rgba(168, 57, 44, 0.08); border: 1px solid var(--rouge);
+    border-radius: 8px; padding: 16px; font-size: 13.5px; line-height: 1.55;
+  }
+  .webllm-error strong { color: var(--rouge); }
+
+  /* Footer */
+  footer { text-align: center; margin-top: 40px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; opacity: 0.5; text-transform: uppercase; line-height: 1.8; }
+  footer br + * { opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="logo-mark">Cadenza<span class="logo-suffix">.ai</span></div>
+      <div class="brand-meta">A music theory tutor</div>
+    </div>
+    <div class="header-right" id="header-status">
+      <span class="pill" id="instrument-pill" style="display:none;"></span>
+      <span class="pill" id="level-pill" style="display:none;"></span>
+      <button class="reset-btn" id="reset-btn" style="display:none;" onclick="resetApp()">Reset</button>
+    </div>
+  </header>
+
+  <!-- ONBOARDING -->
+  <div class="onboard" id="onboard">
+
+    <div class="step active" id="step-welcome">
+      <div class="tag">Adaptive — Multi-instrument</div>
+      <h1>Learn music theory, <em>your way.</em></h1>
+      <p class="lede">A patient AI tutor that meets you at your level, speaks your instrument, and shows the theory through notation, diagrams, and sound.</p>
+      <div class="nav-row">
+        <button class="btn btn-primary" onclick="goStep('family')">Begin →</button>
+      </div>
+      <div class="progress-dots">
+        <div class="progress-dot active"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+      </div>
+    </div>
+
+    <div class="step" id="step-family">
+      <div class="step-label">Step 01 — Choose a family</div>
+      <h2>What family do you play?</h2>
+      <div class="family-grid" id="family-grid"></div>
+      <div class="nav-row">
+        <button class="btn" onclick="goStep('welcome')">← Back</button>
+        <button class="btn btn-primary" id="family-next" onclick="goStep('instrument')" disabled>Continue →</button>
+      </div>
+      <div class="progress-dots">
+        <div class="progress-dot done"></div>
+        <div class="progress-dot active"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+      </div>
+    </div>
+
+    <div class="step" id="step-instrument">
+      <div class="step-label">Step 02 — Pick your instrument</div>
+      <h2>Which one?</h2>
+      <div class="instrument-grid" id="instrument-grid"></div>
+      <div class="nav-row">
+        <button class="btn" onclick="goStep('family')">← Back</button>
+        <button class="btn btn-primary" id="instrument-next" onclick="goStep('level')" disabled>Continue →</button>
+      </div>
+      <div class="progress-dots">
+        <div class="progress-dot done"></div>
+        <div class="progress-dot done"></div>
+        <div class="progress-dot active"></div>
+        <div class="progress-dot"></div>
+      </div>
+    </div>
+
+    <div class="step" id="step-level">
+      <div class="step-label">Step 03 — Your level</div>
+      <h2>Where are you in your journey?</h2>
+      <div class="level-grid">
+        <div class="level-card" data-level="beginner" onclick="selectLevel('beginner')">
+          <div class="level-num">I.</div>
+          <h3>Beginner</h3>
+          <p>New to theory. Notes, rhythm, basic reading.</p>
+        </div>
+        <div class="level-card" data-level="intermediate" onclick="selectLevel('intermediate')">
+          <div class="level-num">II.</div>
+          <h3>Intermediate</h3>
+          <p>I read music. Key signatures, intervals, basic chords.</p>
+        </div>
+        <div class="level-card" data-level="advanced" onclick="selectLevel('advanced')">
+          <div class="level-num">III.</div>
+          <h3>Advanced</h3>
+          <p>Modes, voice leading, jazz harmony, counterpoint.</p>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="btn" onclick="goStep('instrument')">← Back</button>
+        <button class="btn btn-primary" id="level-next" onclick="startApp()" disabled>Enter Cadenza →</button>
+      </div>
+      <div class="progress-dots">
+        <div class="progress-dot done"></div>
+        <div class="progress-dot done"></div>
+        <div class="progress-dot done"></div>
+        <div class="progress-dot active"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="main-layout" id="main-layout">
+    <aside class="sidebar">
+      <h4>Modes</h4>
+      <ul class="mode-list">
+        <li class="active" data-mode="tutor" onclick="setMode('tutor')"><span class="mode-icon">A</span>Ask the Tutor</li>
+        <li data-mode="metronome" onclick="setMode('metronome')"><span class="mode-icon">M</span>Metronome</li>
+        <li data-mode="ear" onclick="setMode('ear')"><span class="mode-icon">E</span>Ear Training</li>
+        <li data-mode="quiz" onclick="setMode('quiz')"><span class="mode-icon">Q</span>Practice Quiz</li>
+      </ul>
+    </aside>
+
+    <main class="panel" id="panel"></main>
+  </div>
+
+  <footer>Cadenza.ai · Adaptive Theory · Built for every player<br>© All rights reserved — zacharia.sajanth</footer>
+</div>
+
+<script>
+// ============ CADENZA — Music Theory Tutor ============
+
+// The chat tutor calls /api/chat which is a serverless edge function
+// (see edge-functions/api/chat.js) that securely proxies to Google Gemini.
+// The API key is stored as a server environment variable, never exposed to the browser.
+
+
+// ---------- INSTRUMENT DATA ----------
+const FAMILIES = {
+  keys: {
+    name: 'Keys',
+    sub: 'Pitched / Polyphonic',
+    icon: 'K',
+    instruments: ['Piano', 'Organ'],
+    visual: 'keyboard'
+  },
+  strings: {
+    name: 'Strings',
+    sub: 'Fretted & Bowed',
+    icon: 'S',
+    instruments: ['Guitar', 'Bass Guitar', 'Ukulele', 'Violin'],
+    visual: 'fretboard'
+  },
+  woodwinds: {
+    name: 'Woodwinds',
+    sub: 'Reed & Flute',
+    icon: 'W',
+    instruments: ['Flute', 'Clarinet', 'Bass Clarinet', 'Oboe', 'Alto Sax', 'Tenor Sax', 'Baritone Sax'],
+    visual: 'staff'
+  },
+  brass: {
+    name: 'Brass',
+    sub: 'Lip-buzzed',
+    icon: 'B',
+    instruments: ['Trumpet', 'Trombone', 'French Horn', 'Euphonium'],
+    visual: 'staff'
+  },
+  percussion: {
+    name: 'Percussion',
+    sub: 'Pitched & Unpitched',
+    icon: 'P',
+    instruments: ['Drum Kit', 'Marimba', 'Timpani'],
+    visual: 'drums'
+  },
+  voice: {
+    name: 'Voice',
+    sub: 'The original instrument',
+    icon: 'V',
+    instruments: ['Singer'],
+    visual: 'staff'
+  }
+};
+
+// Instrument-specific tuning/range info
+const INSTRUMENT_INFO = {
+  'Piano': { clef: 'both', range: 'A0–C8', tuning: '12-TET', notes: 'Visual examples on keyboard.' },
+  'Organ': { clef: 'both', range: 'C2–C7', tuning: '12-TET', notes: 'Manuals + pedalboard. Theory same as piano.' },
+  'Guitar': { clef: 'treble', range: 'E2–E6', tuning: 'E A D G B E', notes: 'Sounds an octave below written.' },
+  'Bass Guitar': { clef: 'bass', range: 'E1–G4', tuning: 'E A D G', notes: 'Sounds an octave below written.' },
+  'Ukulele': { clef: 'treble', range: 'C4–A5', tuning: 'G C E A (reentrant)', notes: 'High-G is the standard reentrant tuning.' },
+  'Violin': { clef: 'treble', range: 'G3–A7', tuning: 'G D A E', notes: 'Tuned in perfect fifths.' },
+  'Flute': { clef: 'treble', range: 'C4–C7', tuning: 'C (concert pitch)', notes: 'Non-transposing.' },
+  'Clarinet': { clef: 'treble', range: 'D3–C7', tuning: 'Bb (most common)', notes: 'Transposing: written pitch sounds a major 2nd lower.' },
+  'Bass Clarinet': { clef: 'treble', range: 'D2–F5', tuning: 'Bb', notes: 'Transposing: sounds a major 9th lower than written (an octave + major 2nd).' },
+  'Saxophone': { clef: 'treble', range: 'varies', tuning: 'Bb (tenor/soprano) or Eb (alto/bari)', notes: 'Transposing instrument.' },
+  'Alto Sax': { clef: 'treble', range: 'Db3–A5 (concert)', tuning: 'Eb', notes: 'Transposing: written pitch sounds a major 6th lower.' },
+  'Tenor Sax': { clef: 'treble', range: 'Ab2–E5 (concert)', tuning: 'Bb', notes: 'Transposing: written pitch sounds a major 9th lower.' },
+  'Baritone Sax': { clef: 'treble', range: 'C2–A4 (concert)', tuning: 'Eb', notes: 'Transposing: written pitch sounds an octave + major 6th lower.' },
+  'Oboe': { clef: 'treble', range: 'Bb3–A6', tuning: 'C (concert pitch)', notes: 'Non-transposing. Double reed.' },
+  'Trumpet': { clef: 'treble', range: 'F#3–D6', tuning: 'Bb (most common)', notes: 'Transposing: written pitch sounds a major 2nd lower.' },
+  'Trombone': { clef: 'bass', range: 'E2–F5', tuning: 'C (concert pitch)', notes: 'Non-transposing. Uses slide positions.' },
+  'French Horn': { clef: 'treble', range: 'B1–F5', tuning: 'F', notes: 'Transposing: written pitch sounds a perfect 5th lower.' },
+  'Euphonium': { clef: 'bass', range: 'E2–Bb4', tuning: 'Bb (concert in bass clef, or treble clef transposing)', notes: 'Read in bass clef as concert pitch, or treble clef as a Bb transposing instrument.' },
+  'Drum Kit': { clef: 'percussion', range: 'unpitched', tuning: 'n/a', notes: 'Lessons focus on rhythm, meter, and notation.' },
+  'Marimba': { clef: 'both', range: 'C2–C7 (5-octave)', tuning: '12-TET', notes: 'Pitched percussion. Full theory applies.' },
+  'Timpani': { clef: 'bass', range: 'D2–C4', tuning: 'tunable', notes: 'Pitched. Typically 4 drums tuned to specific notes.' },
+  'Singer': { clef: 'treble', range: 'voice-type', tuning: 'voice', notes: 'Solfège and interval recognition are central.' }
+};
+
+// ---------- STATE ----------
+const state = {
+  family: null,
+  instrument: null,
+  level: null,
+  mode: 'tutor',
+  messages: [],
+  earMode: 'intervals',
+  earCurrent: null,
+  earScore: { correct: 0, total: 0 },
+  quizTopic: null,
+  quizCurrent: null,
+  quizScore: { correct: 0, total: 0 },
+  metro: { bpm: 90, running: false, beat: 0, timeSig: 4, interval: null }
+};
+
+// ---------- BOOT ----------
+window.addEventListener('DOMContentLoaded', () => {
+  renderFamilies();
+});
+
+function renderFamilies() {
+  const grid = document.getElementById('family-grid');
+  grid.innerHTML = '';
+  Object.entries(FAMILIES).forEach(([key, fam]) => {
+    const card = document.createElement('div');
+    card.className = 'family-card';
+    card.dataset.family = key;
+    card.innerHTML = `
+      <span class="family-icon">${fam.icon}</span>
+      <div class="family-name">${fam.name}</div>
+      <div class="family-sub">${fam.sub}</div>
+    `;
+    card.onclick = () => selectFamily(key);
+    grid.appendChild(card);
+  });
+}
+
+function selectFamily(key) {
+  state.family = key;
+  document.querySelectorAll('.family-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.family === key);
+  });
+  document.getElementById('family-next').disabled = false;
+  renderInstruments();
+}
+
+function renderInstruments() {
+  const grid = document.getElementById('instrument-grid');
+  grid.innerHTML = '';
+  const fam = FAMILIES[state.family];
+  if (!fam) return;
+  fam.instruments.forEach(inst => {
+    const card = document.createElement('div');
+    card.className = 'instrument-card';
+    card.dataset.instrument = inst;
+    card.innerHTML = `<div class="instrument-name">${inst}</div>`;
+    card.onclick = () => selectInstrument(inst);
+    grid.appendChild(card);
+  });
+}
+
+function selectInstrument(inst) {
+  state.instrument = inst;
+  document.querySelectorAll('.instrument-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.instrument === inst);
+  });
+  document.getElementById('instrument-next').disabled = false;
+}
+
+function selectLevel(level) {
+  state.level = level;
+  document.querySelectorAll('.level-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.level === level);
+  });
+  document.getElementById('level-next').disabled = false;
+}
+
+function goStep(step) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + step).classList.add('active');
+}
+
+function startApp() {
+  document.getElementById('onboard').style.display = 'none';
+  document.getElementById('main-layout').classList.add('active');
+  document.getElementById('instrument-pill').style.display = 'inline-block';
+  document.getElementById('level-pill').style.display = 'inline-block';
+  document.getElementById('reset-btn').style.display = 'inline-block';
+  document.getElementById('instrument-pill').textContent = state.instrument;
+  document.getElementById('level-pill').textContent = state.level;
+  setMode('tutor');
+  // Seed first AI message
+  const greeting = buildGreeting();
+  state.messages.push({ role: 'assistant', content: greeting });
+}
+
+function resetApp() {
+  if (!confirm('Reset and start over?')) return;
+
+  // Stop the metronome if running
+  if (state.metro.interval) {
+    clearInterval(state.metro.interval);
+    state.metro.interval = null;
+  }
+  state.metro.running = false;
+  state.metro.beat = 0;
+
+  // Clear all state
+  state.family = null;
+  state.instrument = null;
+  state.level = null;
+  state.messages = [];
+  state.mode = 'tutor';
+  state.earScore = { correct: 0, total: 0 };
+  state.quizScore = { correct: 0, total: 0 };
+
+  // Hide main app, show onboarding
+  document.getElementById('main-layout').classList.remove('active');
+  document.getElementById('onboard').style.display = 'block';
+
+  // Hide header status pills/reset button
+  document.getElementById('instrument-pill').style.display = 'none';
+  document.getElementById('level-pill').style.display = 'none';
+  document.getElementById('reset-btn').style.display = 'none';
+
+  // Clear selections and disable continue buttons
+  document.querySelectorAll('.family-card, .instrument-card, .level-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('family-next').disabled = true;
+  document.getElementById('instrument-next').disabled = true;
+  document.getElementById('level-next').disabled = true;
+
+  // Clear the instrument grid (stale from previous family selection)
+  document.getElementById('instrument-grid').innerHTML = '';
+
+  // Reset mode list active state
+  document.querySelectorAll('.mode-list li').forEach(li => {
+    li.classList.toggle('active', li.dataset.mode === 'tutor');
+  });
+
+  // Go to welcome step and scroll to top
+  goStep('welcome');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildGreeting() {
+  const info = INSTRUMENT_INFO[state.instrument] || {};
+  const levelLine = {
+    beginner: "We'll start with the foundations — notes, rhythm, and reading music.",
+    intermediate: "We can dig into intervals, scales, keys, and chord construction.",
+    advanced: "Ready for modes, voice leading, extended harmony, or whatever you're curious about."
+  }[state.level];
+  return `Welcome — I'm your music theory tutor, and I'll tailor everything for the **${state.instrument}**. ${info.notes ? '<em>' + info.notes + '</em>' : ''}
+
+${levelLine}
+
+Ask me anything, or tap a topic on the left to get started. I can show you notation, diagrams, and play examples.`;
+}
+
+// ---------- TOPICS BY LEVEL ----------
+const TOPICS = {
+  beginner: [
+    'The musical alphabet',
+    'Reading the staff',
+    'Note durations',
+    'Time signatures',
+    'Sharps & flats',
+    'Major scale'
+  ],
+  intermediate: [
+    'Intervals',
+    'Key signatures',
+    'Minor scales',
+    'Triads & chord qualities',
+    'Circle of fifths',
+    'Roman numeral analysis'
+  ],
+  advanced: [
+    'The seven modes',
+    'Secondary dominants',
+    'Voice leading',
+    'Modal interchange',
+    'Jazz extensions (7/9/11/13)',
+    'Negative harmony'
+  ]
+};
+
+function renderSidebarTopics() {
+  const wrap = document.getElementById('sidebar-topics');
+  wrap.innerHTML = '';
+  const topics = TOPICS[state.level] || [];
+  topics.forEach(t => {
+    const pill = document.createElement('div');
+    pill.className = 'topic-pill';
+    pill.textContent = t;
+    pill.onclick = () => {
+      setMode('tutor');
+      askTutor(`Teach me about: ${t}`);
+    };
+    wrap.appendChild(pill);
+  });
+}
+
+// ---------- MODE SWITCHING ----------
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-list li').forEach(li => {
+    li.classList.toggle('active', li.dataset.mode === mode);
+  });
+  if (mode === 'tutor') renderTutor();
+  else if (mode === 'metronome') renderMetronome();
+  else if (mode === 'ear') renderEarTraining();
+  else if (mode === 'quiz') renderQuiz();
+}
+
+// ---------- TUTOR PANEL ----------
+function renderTutor() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h2>Ask the Tutor</h2>
+      <div class="meta">${state.instrument} voice · ${state.level}</div>
+    </div>
+    <div class="lesson-area">
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-row">
+        <input type="text" class="chat-input" id="chat-input" placeholder="Ask anything about music theory…" autocomplete="off"/>
+        <button class="send-btn" onclick="sendMessage()" title="Send">→</button>
+      </div>
+    </div>
+  `;
+  renderMessages();
+  document.getElementById('chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+}
+
+function renderMessages() {
+  const wrap = document.getElementById('chat-messages');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  state.messages.forEach(m => {
+    const div = document.createElement('div');
+    if (m.role === 'user') {
+      div.className = 'msg user';
+      div.innerHTML = escapeHtml(m.content);
+    } else if (m.thinking) {
+      div.className = 'msg ai thinking-msg';
+      div.innerHTML = `
+        <span class="thinking-label">Thinking</span>
+        <span class="thinking-dots"><span></span><span></span><span></span></span>
+      `;
+    } else {
+      div.className = 'msg ai';
+      div.innerHTML = formatAIResponse(m.content);
+    }
+    wrap.appendChild(div);
+  });
+  wrap.scrollTop = wrap.scrollHeight;
+  // Render any pending visuals
+  wrap.querySelectorAll('[data-visual]').forEach(el => {
+    const type = el.dataset.visual;
+    const arg = el.dataset.arg;
+    if (type === 'staff') el.innerHTML = renderStaff(arg);
+    else if (type === 'keyboard') el.innerHTML = renderKeyboard(arg);
+    else if (type === 'fretboard') el.innerHTML = renderFretboard(arg);
+    else if (type === 'play') {
+      el.innerHTML = `<button class="btn btn-primary" onclick="playNotes('${arg}')">▶ Play</button>`;
+    }
+    else if (type === 'playscale') {
+      el.innerHTML = `<button class="btn btn-primary" onclick="playNotes('${arg}', 'sequence')">▶ Play Scale</button>`;
+    }
+    else if (type === 'playchord') {
+      el.innerHTML = `<button class="btn btn-primary" onclick="playNotes('${arg}', 'chord')">▶ Play Chord</button>`;
+    }
+  });
+}
+
+function formatAIResponse(text) {
+  // Convert **bold** and *italic* and *visual:type:arg* markers
+  let html = escapeHtml(text);
+  // Visual blocks — both formats supported:
+  //   [[staff:NOTES]], [[keyboard:NOTES]], [[fretboard:NOTES]]  (preferred)
+  //   [[visual:staff:NOTES]] etc.                              (legacy)
+  html = html.replace(/\[\[(staff|keyboard|fretboard):([^\]]+)\]\]/g, (m, type, arg) => {
+    return `<div class="visual-block" data-visual="${type}" data-arg="${escapeAttr(arg)}"></div>`;
+  });
+  html = html.replace(/\[\[visual:(staff|keyboard|fretboard):([^\]]+)\]\]/g, (m, type, arg) => {
+    return `<div class="visual-block" data-visual="${type}" data-arg="${escapeAttr(arg)}"></div>`;
+  });
+  html = html.replace(/\[\[playscale:([^\]]+)\]\]/g, (m, arg) => {
+    return `<div class="visual-block" data-visual="playscale" data-arg="${escapeAttr(arg)}"></div>`;
+  });
+  html = html.replace(/\[\[playchord:([^\]]+)\]\]/g, (m, arg) => {
+    return `<div class="visual-block" data-visual="playchord" data-arg="${escapeAttr(arg)}"></div>`;
+  });
+  html = html.replace(/\[\[play:([^\]]+)\]\]/g, (m, arg) => {
+    return `<div class="visual-block" data-visual="play" data-arg="${escapeAttr(arg)}"></div>`;
+  });
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>');
+  html = html.replace(/\n\n/g, '</p><p>');
+  html = html.replace(/\n/g, '<br>');
+  return '<p>' + html + '</p>';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  askTutor(text);
+}
+
+async function askTutor(prompt) {
+  state.messages.push({ role: 'user', content: prompt });
+  state.messages.push({ role: 'assistant', content: '', thinking: true });
+  renderMessages();
+
+  try {
+    const reply = await callClaude(prompt);
+    state.messages[state.messages.length - 1] = { role: 'assistant', content: reply };
+  } catch (err) {
+    state.messages[state.messages.length - 1] = {
+      role: 'assistant',
+      content: `I had trouble connecting just now. ${err.message ? '(' + err.message + ')' : ''}\n\nTry again, or use the **Practice Quiz** and **Ear Training** modes which work offline.`
+    };
+  }
+  renderMessages();
+}
+
+async function callClaude(userPrompt) {
+  const systemPrompt = `You are Cadenza.ai, a patient and brilliant music theory tutor. You're teaching a ${state.level} player whose primary instrument is the ${state.instrument}.
+
+INSTRUMENT CONTEXT: ${INSTRUMENT_INFO[state.instrument]?.notes || ''} ${INSTRUMENT_INFO[state.instrument]?.tuning ? 'Tuning: ' + INSTRUMENT_INFO[state.instrument].tuning + '.' : ''}
+
+TEACHING STYLE:
+- Match the student's level: ${state.level}. Beginners get foundational explanations; advanced students get nuance and theory depth.
+- Always relate concepts back to the ${state.instrument} when possible (fingering, range, common keys, voicings, idiomatic patterns).
+- Be conversational and warm. Use **bold** for key terms, *italics* for emphasis.
+- Keep answers focused — aim for 150-300 words unless the topic genuinely needs more.
+
+VISUALS — embed visual examples using these markers:
+- [[staff:NOTES]] — render notation. Format NOTES as space-separated note names like "C4 E4 G4" or "C4q D4q E4h" where q=quarter, h=half, w=whole, e=eighth. Default is quarter notes.
+- [[keyboard:NOTES]] — highlight notes on a piano keyboard. Example: [[keyboard:C4 E4 G4]]
+- [[fretboard:NOTES]] — show notes on a guitar fretboard (only for fretted string instruments). Example: [[fretboard:E2 A2 D3 G3 B3 E4]]
+
+AUDIO MARKERS:
+- [[playscale:NOTES]] — for scales/melodies played ONE AT A TIME. Example: [[playscale:C4 D4 E4 F4 G4 A4 B4 C5]]
+- [[playchord:NOTES]] — for chords played SIMULTANEOUSLY. Example: [[playchord:C4 E4 G4]]
+
+STAFF NOTATION IS MANDATORY for any notatable musical content. You MUST include a [[staff:]] marker as the FIRST visual whenever you teach or demonstrate any scale, chord, interval, melody, or specific notes. Never describe a scale in words without showing the notation.
+
+TEACHING ORDER:
+1. [[staff:NOTES]] — ALWAYS show the notation first
+2. [[keyboard:NOTES]] or [[fretboard:NOTES]] — show the physical layout
+3. [[playscale:NOTES]] or [[playchord:NOTES]] — let them hear it
+4. Brief explanation
+
+Example response for "what is a C major scale":
+"The **C major scale** uses all the natural notes — no sharps or flats.
+[[staff:C4 D4 E4 F4 G4 A4 B4 C5]]
+[[keyboard:C4 D4 E4 F4 G4 A4 B4 C5]]
+[[playscale:C4 D4 E4 F4 G4 A4 B4 C5]]
+The pattern of whole and half steps is: *W W H W W W H*..."
+
+Notes use scientific pitch notation: C4 = middle C. Accidentals: C#4, Bb3.
+
+Stay focused on music theory. If asked about something unrelated, gently redirect.`;
+
+  // Build the conversation for Gemini's format
+  const history = state.messages
+    .filter(m => !m.thinking)
+    .slice(0, -1)
+    .map(m => ({ role: m.role, content: stripHtml(m.content) }));
+
+  // Gemini uses "user" and "model" roles. Build the contents array.
+  const contents = [];
+  history.forEach(m => {
+    contents.push({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }]
+    });
+  });
+  contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+
+  // Call our serverless proxy at /api/chat — the API key lives safely on the server,
+  // not in this browser code. The proxy forwards to Google Gemini.
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 1500
+      }
+    })
+  });
+
+  if (!response.ok) {
+    let detail = '';
+    try { const j = await response.json(); detail = j.error?.message || j.error || ''; } catch(e){}
+    throw new Error(`Chat service ${response.status}${detail ? ': ' + detail : ''}`);
+  }
+
+  const data = await response.json();
+  let text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!text) {
+    console.error('Empty response:', data);
+    throw new Error('Got an empty response — please try again.');
+  }
+
+  text = autoInjectVisuals(text, userPrompt);
+  return text;
+}
+
+// Detect when AI mentions notes/scales/chords but didn't include the visual markers,
+// and inject them automatically. This is the safety net so users always see notation.
+function autoInjectVisuals(text, userPrompt) {
+  const hasStaff = /\[\[staff:/.test(text);
+  const hasPlay = /\[\[play(?:scale|chord)?:/.test(text);
+  if (hasStaff && hasPlay) return text; // AI did its job, nothing to do
+
+  // Try to find note sequences in the AI's response (e.g. "C D E F G A B C" or "C-D-E-F-G-A-B-C")
+  // Common patterns: "C major scale: C D E F G A B C" or scattered note mentions.
+  const noteRegex = /\b([A-G](?:#|b|♯|♭)?)(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?)(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?(?:(?:\s|-|,|\s+)+([A-G](?:#|b|♯|♭)?))?/;
+  const match = text.match(noteRegex);
+
+  // Detect what kind of musical structure is being discussed
+  const lowerText = (text + ' ' + userPrompt).toLowerCase();
+  const isScale = /\bscale\b|\bmode\b|\bmajor\b|\bminor\b|\bdorian\b|\bphrygian\b|\blydian\b|\bmixolydian\b|\baeolian\b|\blocrian\b|\bpentatonic\b/.test(lowerText);
+  const isChord = /\bchord\b|\btriad\b|\barpeggio\b|\bseventh\b|\bharmony\b/.test(lowerText) && !isScale;
+
+  // Try to detect specific common scales by name
+  const scalePattern = detectScaleFromText(lowerText);
+  if (scalePattern && !hasStaff) {
+    const noteStr = scalePattern.notes.join(' ');
+    const block = `\n\n[[staff:${noteStr}]]\n[[keyboard:${noteStr}]]\n[[${isChord ? 'playchord' : 'playscale'}:${noteStr}]]\n`;
+    // Insert after the first paragraph if possible
+    const firstBreak = text.indexOf('\n\n');
+    if (firstBreak > 0 && firstBreak < text.length / 2) {
+      text = text.substring(0, firstBreak) + block + text.substring(firstBreak);
+    } else {
+      text = block + text;
+    }
+  }
+
+  return text;
+}
+
+// Detect common scales from natural language. Returns { notes: [...], type: 'scale' } or null.
+function detectScaleFromText(text) {
+  // Major scales
+  const majorMatch = text.match(/\b([a-g])\s*(?:#|♯|sharp|b|♭|flat)?\s*major\s*scale\b/i);
+  // Minor scales
+  const minorMatch = text.match(/\b([a-g])\s*(?:#|♯|sharp|b|♭|flat)?\s*(?:natural\s*)?minor\s*scale\b/i);
+  // Chords
+  const majorChord = text.match(/\b([a-g])\s*major\s*chord\b/i);
+  const minorChord = text.match(/\b([a-g])\s*minor\s*chord\b/i);
+
+  const buildScale = (rootMidi, intervals) => intervals.map(iv => midiToNote(rootMidi + iv));
+
+  // Parse a "C" or "C#" or "Bb" reference to a midi root in octave 4
+  const parseRoot = (rawText, fullMatch) => {
+    const m = fullMatch.match(/([a-g])\s*(#|♯|sharp|b|♭|flat)?/i);
+    if (!m) return null;
+    const letter = m[1].toUpperCase();
+    const acc = m[2];
+    let semis = {'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}[letter];
+    if (acc && /#|♯|sharp/i.test(acc)) semis += 1;
+    if (acc && /b|♭|flat/i.test(acc)) semis -= 1;
+    return 60 + semis; // C4 = 60
+  };
+
+  if (majorMatch) {
+    const root = parseRoot(text, majorMatch[0]);
+    if (root) return { notes: buildScale(root, [0,2,4,5,7,9,11,12]), type: 'scale' };
+  }
+  if (minorMatch) {
+    const root = parseRoot(text, minorMatch[0]);
+    if (root) return { notes: buildScale(root, [0,2,3,5,7,8,10,12]), type: 'scale' };
+  }
+  if (majorChord) {
+    const root = parseRoot(text, majorChord[0]);
+    if (root) return { notes: buildScale(root, [0,4,7]), type: 'chord' };
+  }
+  if (minorChord) {
+    const root = parseRoot(text, minorChord[0]);
+    if (root) return { notes: buildScale(root, [0,3,7]), type: 'chord' };
+  }
+  return null;
+}
+
+function stripHtml(s) {
+  return String(s).replace(/<[^>]+>/g, '').replace(/\[\[(?:visual|play|playscale|playchord|staff|keyboard|fretboard):[^\]]+\]\]/g, '');
+}
+
+// ---------- AUDIO ENGINE ----------
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+const NOTE_FREQS = (() => {
+  // A4 = 440 Hz, build from C0
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const flatMap = { 'Db':'C#', 'Eb':'D#', 'Gb':'F#', 'Ab':'G#', 'Bb':'A#' };
+  const freqs = {};
+  for (let oct = 0; oct <= 8; oct++) {
+    for (let i = 0; i < 12; i++) {
+      const n = names[i] + oct;
+      // semitones from A4
+      const semi = (oct - 4) * 12 + (i - 9);
+      freqs[n] = 440 * Math.pow(2, semi / 12);
+    }
+  }
+  // Add flat aliases
+  Object.keys(flatMap).forEach(flat => {
+    for (let oct = 0; oct <= 8; oct++) {
+      freqs[flat + oct] = freqs[flatMap[flat] + oct];
+    }
+  });
+  return freqs;
+})();
+
+function parseNote(token) {
+  // Returns { note: 'C4', duration: 'q' }
+  const m = token.match(/^([A-Ga-g][#b]?\d)([qhwe])?$/);
+  if (!m) return null;
+  return { note: m[1][0].toUpperCase() + m[1].slice(1), duration: m[2] || 'q' };
+}
+
+function playNotes(notesStr, forceMode) {
+  const ctx = getCtx();
+  const tokens = notesStr.trim().split(/\s+/);
+  const parsed = tokens.map(parseNote).filter(Boolean);
+  if (!parsed.length) return;
+
+  // Explicit mode overrides
+  if (forceMode === 'sequence') return playSequence(parsed, tokens);
+  if (forceMode === 'chord') return playChord(parsed);
+
+  // If any token has an explicit duration marker, it's clearly a sequence
+  const hasDurations = tokens.some(t => /[qhwe]$/.test(t));
+  if (hasDurations) return playSequence(parsed, tokens);
+
+  // Single note
+  if (parsed.length === 1) {
+    playTone(parsed[0].note, ctx.currentTime + 0.05, 1.4);
+    return;
+  }
+
+  // Heuristic: is this a scale/melodic line, or a chord?
+  // Convert notes to MIDI and check if they're monotonically ascending or descending
+  // by small intervals (≤ whole step on average). If so → sequence. Otherwise → chord.
+  const midis = parsed.map(p => noteToMidi(p.note));
+  const intervals = [];
+  for (let i = 1; i < midis.length; i++) intervals.push(midis[i] - midis[i - 1]);
+
+  const allAscending = intervals.every(d => d > 0);
+  const allDescending = intervals.every(d => d < 0);
+  const monotonic = allAscending || allDescending;
+  const avgStep = intervals.reduce((a, b) => a + Math.abs(b), 0) / intervals.length;
+
+  // Scale/melodic: monotonic AND stepwise (avg interval ≤ 3 semitones = m3 or smaller)
+  // OR has more than 6 notes (chords rarely have 7+)
+  // OR contains an octave span across the notes (8+ semitones from lowest to highest)
+  const span = Math.max(...midis) - Math.min(...midis);
+  const isMelodic = (monotonic && avgStep <= 3) || parsed.length > 6 || span >= 12;
+
+  if (isMelodic) {
+    playSequence(parsed, tokens);
+  } else {
+    playChord(parsed);
+  }
+}
+
+function playChord(parsed) {
+  const ctx = getCtx();
+  parsed.forEach(p => playTone(p.note, ctx.currentTime + 0.05, 1.8));
+}
+
+function playSequence(parsed, tokens) {
+  const ctx = getCtx();
+  const durMap = { q: 0.45, h: 0.9, w: 1.8, e: 0.22 };
+  // Default step: ~0.4s for scale-like passages
+  const defaultStep = 0.4;
+  let t = ctx.currentTime + 0.05;
+  parsed.forEach((p, i) => {
+    const tok = tokens[i] || '';
+    const explicitDur = tok.match(/[qhwe]$/)?.[0];
+    const step = explicitDur ? durMap[explicitDur] : defaultStep;
+    // Note rings slightly longer than its step for smoother sequencing
+    playTone(p.note, t, step * 1.4);
+    t += step;
+  });
+}
+
+// ============ INSTRUMENT-AWARE SYNTHESIS ============
+// Each profile defines: harmonics (mult + amplitude + waveform),
+// envelope (attack/decay/sustain/release), vibrato, and filter character.
+
+const TIMBRES = {
+  piano: {
+    harmonics: [
+      { mult: 1,    amp: 1.0,  type: 'triangle' },
+      { mult: 2,    amp: 0.45, type: 'sine'     },
+      { mult: 3,    amp: 0.22, type: 'sine'     },
+      { mult: 4,    amp: 0.13, type: 'sine'     },
+      { mult: 5,    amp: 0.08, type: 'sine'     },
+      { mult: 6,    amp: 0.05, type: 'sine'     }
+    ],
+    env: { attack: 0.005, peakHold: 0.08, decayRatio: 0.5, sustain: false, peakGain: 0.28 },
+    filter: { type: 'lowpass', freqMult: 12, max: 8000, Q: 0.5 },
+    inharmonicity: 4, vibrato: 0
+  },
+  organ: {
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 2, amp: 0.7,  type: 'sine' },
+      { mult: 3, amp: 0.5,  type: 'sine' },
+      { mult: 4, amp: 0.35, type: 'sine' },
+      { mult: 6, amp: 0.25, type: 'sine' },
+      { mult: 8, amp: 0.18, type: 'sine' }
+    ],
+    env: { attack: 0.02, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.22 },
+    filter: { type: 'lowpass', freqMult: 16, max: 9000, Q: 0.4 },
+    inharmonicity: 0, vibrato: 0
+  },
+  flute: {
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 2, amp: 0.15, type: 'sine' },
+      { mult: 3, amp: 0.05, type: 'sine' }
+    ],
+    env: { attack: 0.08, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.26 },
+    filter: { type: 'lowpass', freqMult: 4, max: 5000, Q: 0.3 },
+    inharmonicity: 0, vibrato: 4.5, vibratoDepth: 6, breath: 0.04
+  },
+  clarinet: {
+    // Cylindrical bore: predominantly odd harmonics
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 3, amp: 0.55, type: 'sine' },
+      { mult: 5, amp: 0.35, type: 'sine' },
+      { mult: 7, amp: 0.18, type: 'sine' },
+      { mult: 9, amp: 0.10, type: 'sine' }
+    ],
+    env: { attack: 0.04, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.24 },
+    filter: { type: 'lowpass', freqMult: 8, max: 6000, Q: 0.5 },
+    inharmonicity: 0, vibrato: 0
+  },
+  bassClarinet: {
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 3, amp: 0.6,  type: 'sine' },
+      { mult: 5, amp: 0.4,  type: 'sine' },
+      { mult: 7, amp: 0.22, type: 'sine' }
+    ],
+    env: { attack: 0.05, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.26 },
+    filter: { type: 'lowpass', freqMult: 6, max: 4500, Q: 0.6 },
+    inharmonicity: 0, vibrato: 0
+  },
+  saxophone: {
+    // Conical bore: both odd and even, with bite
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sawtooth' },
+      { mult: 2, amp: 0.5,  type: 'sine' },
+      { mult: 3, amp: 0.35, type: 'sine' },
+      { mult: 4, amp: 0.22, type: 'sine' },
+      { mult: 5, amp: 0.15, type: 'sine' }
+    ],
+    env: { attack: 0.05, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.20 },
+    filter: { type: 'lowpass', freqMult: 6, max: 6000, Q: 1.2 },
+    inharmonicity: 0, vibrato: 5, vibratoDepth: 8
+  },
+  oboe: {
+    // Very nasal, rich in odd and even, narrow conical bore
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sawtooth' },
+      { mult: 2, amp: 0.45, type: 'sine' },
+      { mult: 3, amp: 0.55, type: 'sine' },
+      { mult: 4, amp: 0.35, type: 'sine' },
+      { mult: 5, amp: 0.25, type: 'sine' }
+    ],
+    env: { attack: 0.04, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.20 },
+    filter: { type: 'bandpass', freqMult: 5, max: 4000, Q: 2 },
+    inharmonicity: 0, vibrato: 5.5, vibratoDepth: 7
+  },
+  trumpet: {
+    harmonics: [
+      { mult: 1, amp: 0.7, type: 'sawtooth' },
+      { mult: 2, amp: 0.6, type: 'sine' },
+      { mult: 3, amp: 0.55, type: 'sine' },
+      { mult: 4, amp: 0.4, type: 'sine' },
+      { mult: 5, amp: 0.3, type: 'sine' },
+      { mult: 6, amp: 0.2, type: 'sine' }
+    ],
+    env: { attack: 0.035, peakHold: 0.05, decayRatio: 0.8, sustain: true, peakGain: 0.22 },
+    filter: { type: 'lowpass', freqMult: 10, max: 7500, Q: 1.5 },
+    inharmonicity: 0, vibrato: 4, vibratoDepth: 4
+  },
+  trombone: {
+    harmonics: [
+      { mult: 1, amp: 0.9, type: 'sawtooth' },
+      { mult: 2, amp: 0.55, type: 'sine' },
+      { mult: 3, amp: 0.4, type: 'sine' },
+      { mult: 4, amp: 0.25, type: 'sine' },
+      { mult: 5, amp: 0.15, type: 'sine' }
+    ],
+    env: { attack: 0.06, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.24 },
+    filter: { type: 'lowpass', freqMult: 8, max: 5500, Q: 1 },
+    inharmonicity: 0, vibrato: 3, vibratoDepth: 4
+  },
+  frenchHorn: {
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'sine' },
+      { mult: 2, amp: 0.5, type: 'sine' },
+      { mult: 3, amp: 0.35, type: 'sine' },
+      { mult: 4, amp: 0.22, type: 'sine' },
+      { mult: 5, amp: 0.12, type: 'sine' }
+    ],
+    env: { attack: 0.08, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.24 },
+    filter: { type: 'lowpass', freqMult: 6, max: 4500, Q: 0.7 },
+    inharmonicity: 0, vibrato: 0
+  },
+  euphonium: {
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'triangle' },
+      { mult: 2, amp: 0.6, type: 'sine' },
+      { mult: 3, amp: 0.35, type: 'sine' },
+      { mult: 4, amp: 0.2, type: 'sine' }
+    ],
+    env: { attack: 0.06, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.26 },
+    filter: { type: 'lowpass', freqMult: 6, max: 4500, Q: 0.6 },
+    inharmonicity: 0, vibrato: 2, vibratoDepth: 3
+  },
+  guitar: {
+    // Plucked: like piano but warmer, faster decay, gentler attack
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'triangle' },
+      { mult: 2, amp: 0.5, type: 'sine' },
+      { mult: 3, amp: 0.3, type: 'sine' },
+      { mult: 4, amp: 0.18, type: 'sine' },
+      { mult: 5, amp: 0.1, type: 'sine' }
+    ],
+    env: { attack: 0.008, peakHold: 0.04, decayRatio: 0.6, sustain: false, peakGain: 0.26 },
+    filter: { type: 'lowpass', freqMult: 8, max: 6000, Q: 0.5 },
+    inharmonicity: 2, vibrato: 0
+  },
+  bass: {
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'triangle' },
+      { mult: 2, amp: 0.4, type: 'sine' },
+      { mult: 3, amp: 0.2, type: 'sine' }
+    ],
+    env: { attack: 0.01, peakHold: 0.06, decayRatio: 0.55, sustain: false, peakGain: 0.30 },
+    filter: { type: 'lowpass', freqMult: 5, max: 3500, Q: 0.6 },
+    inharmonicity: 1, vibrato: 0
+  },
+  ukulele: {
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'triangle' },
+      { mult: 2, amp: 0.55, type: 'sine' },
+      { mult: 3, amp: 0.35, type: 'sine' },
+      { mult: 4, amp: 0.18, type: 'sine' }
+    ],
+    env: { attack: 0.005, peakHold: 0.03, decayRatio: 0.45, sustain: false, peakGain: 0.24 },
+    filter: { type: 'lowpass', freqMult: 10, max: 7000, Q: 0.4 },
+    inharmonicity: 3, vibrato: 0
+  },
+  violin: {
+    // Bowed: sustained, sawtooth-rich, with vibrato
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sawtooth' },
+      { mult: 2, amp: 0.45, type: 'sine' },
+      { mult: 3, amp: 0.3,  type: 'sine' },
+      { mult: 4, amp: 0.2,  type: 'sine' },
+      { mult: 5, amp: 0.12, type: 'sine' }
+    ],
+    env: { attack: 0.07, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.20 },
+    filter: { type: 'lowpass', freqMult: 7, max: 6000, Q: 0.8 },
+    inharmonicity: 0, vibrato: 6, vibratoDepth: 8
+  },
+  voice: {
+    // Vowel-like: formant-shaped
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 2, amp: 0.5,  type: 'sine' },
+      { mult: 3, amp: 0.3,  type: 'sine' },
+      { mult: 4, amp: 0.2,  type: 'sine' },
+      { mult: 5, amp: 0.1,  type: 'sine' }
+    ],
+    env: { attack: 0.05, peakHold: 0, decayRatio: 1, sustain: true, peakGain: 0.24 },
+    filter: { type: 'bandpass', freqMult: 4, max: 3500, Q: 1.5 },
+    inharmonicity: 0, vibrato: 5, vibratoDepth: 6
+  },
+  marimba: {
+    // Wooden bars: fast attack, very fast decay, bright
+    harmonics: [
+      { mult: 1, amp: 1.0,  type: 'sine' },
+      { mult: 4, amp: 0.4,  type: 'sine' },  // marimba has strong 4th harmonic
+      { mult: 10, amp: 0.15, type: 'sine' }
+    ],
+    env: { attack: 0.002, peakHold: 0.02, decayRatio: 0.3, sustain: false, peakGain: 0.30 },
+    filter: { type: 'lowpass', freqMult: 12, max: 9000, Q: 0.5 },
+    inharmonicity: 5, vibrato: 0
+  },
+  timpani: {
+    harmonics: [
+      { mult: 1, amp: 1.0, type: 'sine' },
+      { mult: 1.5, amp: 0.4, type: 'sine' },
+      { mult: 2, amp: 0.3, type: 'sine' }
+    ],
+    env: { attack: 0.005, peakHold: 0.05, decayRatio: 0.4, sustain: false, peakGain: 0.32 },
+    filter: { type: 'lowpass', freqMult: 4, max: 2500, Q: 0.4 },
+    inharmonicity: 8, vibrato: 0
+  }
+};
+
+// Map instrument names to timbre profile keys
+const INSTRUMENT_TIMBRE = {
+  'Piano': 'piano',
+  'Organ': 'organ',
+  'Guitar': 'guitar',
+  'Bass Guitar': 'bass',
+  'Ukulele': 'ukulele',
+  'Violin': 'violin',
+  'Flute': 'flute',
+  'Clarinet': 'clarinet',
+  'Bass Clarinet': 'bassClarinet',
+  'Oboe': 'oboe',
+  'Saxophone': 'saxophone',
+  'Alto Sax': 'saxophone',
+  'Tenor Sax': 'saxophone',
+  'Baritone Sax': 'saxophone',
+  'Trumpet': 'trumpet',
+  'Trombone': 'trombone',
+  'French Horn': 'frenchHorn',
+  'Euphonium': 'euphonium',
+  'Drum Kit': 'piano',     // ear training uses piano fallback for unpitched
+  'Marimba': 'marimba',
+  'Timpani': 'timpani',
+  'Singer': 'voice'
+};
+
+// Octave shift to play examples in each instrument's natural register.
+// 0 = no shift (play as written at C4 reference). +1 = up an octave, -1 = down.
+// Based on each instrument's comfortable mid-register where it sounds most idiomatic.
+const INSTRUMENT_OCTAVE_SHIFT = {
+  'Piano':         0,   // C4 = middle C, fine
+  'Organ':         0,
+  'Guitar':        0,   // notation already sounds 8vb, our synth plays at written
+  'Bass Guitar':  -2,   // bass lives an octave+ below middle C
+  'Ukulele':      +1,   // small, bright instrument
+  'Violin':       +1,   // open strings G3-E5, comfortable above middle C
+  'Flute':        +1,   // C5-C7 is the sweet spot
+  'Piccolo':      +2,
+  'Clarinet':      0,   // chalumeau through clarion: C4-C6 covers well
+  'Bass Clarinet':-1,
+  'Oboe':         +1,   // C5 area is the warm middle
+  'Saxophone':     0,
+  'Alto Sax':      0,   // concert pitch range D3-A5, mid around C4-C5
+  'Tenor Sax':    -1,   // sounds lower than alto
+  'Baritone Sax': -2,   // bottom of the section
+  'Trumpet':      +1,   // comfortable middle C5
+  'Trombone':     -1,   // tenor brass voice
+  'French Horn':   0,
+  'Euphonium':    -1,   // tenor/baritone brass
+  'Drum Kit':      0,
+  'Marimba':       0,   // 5-octave instrument, middle is fine
+  'Timpani':      -2,   // big drums sit way low
+  'Singer':        0    // we don't know voice type, default middle
+};
+
+function getCurrentTimbre() {
+  const key = INSTRUMENT_TIMBRE[state.instrument] || 'piano';
+  return TIMBRES[key] || TIMBRES.piano;
+}
+
+function getCurrentOctaveShift() {
+  return INSTRUMENT_OCTAVE_SHIFT[state.instrument] ?? 0;
+}
+
+// Transpose a note name up/down by N octaves. Preserves accidentals.
+function transposeNote(noteName, octaveShift) {
+  if (!octaveShift) return noteName;
+  const m = noteName.match(/^([A-Ga-g])([#b]?)(\d)$/);
+  if (!m) return noteName;
+  const newOct = parseInt(m[3]) + octaveShift;
+  // Clamp to audible range (0-8)
+  const clamped = Math.max(0, Math.min(8, newOct));
+  return m[1].toUpperCase() + m[2] + clamped;
+}
+
+function playTone(noteName, startTime, duration, timbreOverride) {
+  const ctx = getCtx();
+  // When timbreOverride is set (e.g., ear training forcing piano), play at written pitch.
+  // Otherwise apply the current instrument's octave shift so examples sit in its range.
+  const playName = timbreOverride ? noteName : transposeNote(noteName, getCurrentOctaveShift());
+  const freq = NOTE_FREQS[playName];
+  if (!freq) return;
+
+  const timbre = timbreOverride || getCurrentTimbre();
+  const masterGain = ctx.createGain();
+  masterGain.connect(ctx.destination);
+
+  // Filter for tonal character
+  const filter = ctx.createBiquadFilter();
+  filter.type = timbre.filter.type;
+  filter.frequency.value = Math.min(timbre.filter.max, freq * timbre.filter.freqMult);
+  filter.Q.value = timbre.filter.Q;
+  filter.connect(masterGain);
+
+  // Vibrato LFO (if instrument has vibrato)
+  let vibratoOsc = null, vibratoGain = null;
+  if (timbre.vibrato > 0) {
+    vibratoOsc = ctx.createOscillator();
+    vibratoGain = ctx.createGain();
+    vibratoOsc.frequency.value = timbre.vibrato;
+    vibratoGain.gain.value = timbre.vibratoDepth || 5;
+    vibratoOsc.connect(vibratoGain);
+    // Delay vibrato onset slightly (more natural)
+    vibratoGain.gain.setValueAtTime(0, startTime);
+    vibratoGain.gain.linearRampToValueAtTime(timbre.vibratoDepth || 5, startTime + 0.15);
+  }
+
+  const oscillators = [];
+  timbre.harmonics.forEach(h => {
+    const partialFreq = freq * h.mult;
+    if (partialFreq > 18000) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = h.type;
+    osc.frequency.value = partialFreq;
+    if (h.mult > 1 && timbre.inharmonicity > 0) {
+      osc.detune.value = (Math.random() - 0.5) * timbre.inharmonicity * 2;
+    }
+    g.gain.value = h.amp;
+    if (vibratoOsc) vibratoGain.connect(osc.detune);
+    osc.connect(g).connect(filter);
+    oscillators.push(osc);
+  });
+
+  // Optional breath/noise component (for flute-like instruments)
+  let noiseSrc = null;
+  if (timbre.breath && timbre.breath > 0) {
+    const bufferSize = ctx.sampleRate * 0.3;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
+    noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = buffer;
+    noiseSrc.loop = true;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = timbre.breath;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = freq * 2;
+    noiseFilter.Q.value = 2;
+    noiseSrc.connect(noiseFilter).connect(noiseGain).connect(filter);
+  }
+
+  // Envelope
+  const env = timbre.env;
+  masterGain.gain.setValueAtTime(0, startTime);
+  masterGain.gain.linearRampToValueAtTime(env.peakGain, startTime + env.attack);
+
+  if (env.sustain) {
+    // Sustained instrument (wind, bowed): hold then quick release
+    const releaseStart = startTime + duration - 0.1;
+    masterGain.gain.setValueAtTime(env.peakGain, releaseStart);
+    masterGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  } else {
+    // Plucked/struck: peak hold then exponential decay
+    if (env.peakHold > 0) {
+      masterGain.gain.exponentialRampToValueAtTime(env.peakGain * env.decayRatio, startTime + env.attack + env.peakHold);
+    }
+    masterGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  }
+
+  oscillators.forEach(osc => {
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.05);
+  });
+  if (vibratoOsc) {
+    vibratoOsc.start(startTime);
+    vibratoOsc.stop(startTime + duration + 0.05);
+  }
+  if (noiseSrc) {
+    noiseSrc.start(startTime);
+    noiseSrc.stop(startTime + duration + 0.05);
+  }
+}
+
+function playClick(isDownbeat) {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = isDownbeat ? 1500 : 900;
+  osc.connect(gain).connect(ctx.destination);
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(isDownbeat ? 0.25 : 0.15, now + 0.001);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  osc.start(now);
+  osc.stop(now + 0.07);
+}
+
+// ---------- SVG RENDERERS ----------
+
+function renderStaff(notesStr) {
+  const tokens = notesStr.trim().split(/\s+/);
+  const parsed = tokens.map(parseNote).filter(Boolean);
+  if (!parsed.length) return '';
+
+  // Proportions tuned to match real engraved notation
+  const lineGap = 12;           // distance between staff lines
+  const staffHeight = lineGap * 4;
+  const topMargin = 50;
+  const bottomMargin = 50;
+  const noteSpacing = 55;
+  const clefWidth = 60;
+  const leftPad = 14;
+  const rightPad = 24;
+  const width = leftPad + clefWidth + parsed.length * noteSpacing + rightPad;
+  const height = topMargin + staffHeight + bottomMargin;
+  const staffTop = topMargin;
+
+  // Pick clef based on instrument and actual note range
+  const instInfo = INSTRUMENT_INFO[state.instrument] || {};
+  let useBass = (instInfo.clef === 'bass');
+  if (parsed.length) {
+    const midis = parsed.map(p => noteToMidi(p.note));
+    const avgMidi = midis.reduce((a, b) => a + b, 0) / midis.length;
+    if (avgMidi < 55) useBass = true;
+    else if (avgMidi > 67) useBass = false;
+  }
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;">`;
+
+  // Staff lines — 5 horizontal lines
+  for (let i = 0; i < 5; i++) {
+    const y = staffTop + i * lineGap;
+    svg += `<line x1="${leftPad}" y1="${y}" x2="${width - rightPad}" y2="${y}" stroke="#1a1612" stroke-width="1"/>`;
+  }
+
+  // Proper SVG clef shapes (not just unicode chars — those render inconsistently)
+  if (useBass) {
+    svg += renderBassClef(leftPad + 8, staffTop, lineGap);
+  } else {
+    svg += renderTrebleClef(leftPad + 6, staffTop, lineGap);
+  }
+
+  // Reference note: treble clef E4 on bottom line (step 8), bass clef G2 on bottom line.
+  const referenceNote = useBass ? 'G2' : 'E4';
+  const referenceStep = 8;
+  const orderIdx = (letter, oct) => ['C','D','E','F','G','A','B'].indexOf(letter) + oct * 7;
+  const refLetter = referenceNote[0];
+  const refOct = parseInt(referenceNote[1]);
+  const refDiatonic = orderIdx(refLetter, refOct);
+
+  function stepFromTop(baseNote) {
+    const m = baseNote.match(/^([A-G])(\d)$/);
+    if (!m) return null;
+    return referenceStep + (refDiatonic - orderIdx(m[1], parseInt(m[2])));
+  }
+
+  // Place each note
+  let x = leftPad + clefWidth + noteSpacing / 2;
+  parsed.forEach((p) => {
+    const base = p.note.replace(/[#b]/, '');
+    const accidental = p.note.match(/[#b]/)?.[0];
+    const step = stepFromTop(base);
+    if (step === null) { x += noteSpacing; return; }
+    const y = staffTop + (step * lineGap / 2);
+
+    // Ledger lines below the staff
+    if (step > 8) {
+      for (let s = 10; s <= step; s += 2) {
+        const ly = staffTop + (s * lineGap / 2);
+        svg += `<line x1="${x - 11}" y1="${ly}" x2="${x + 11}" y2="${ly}" stroke="#1a1612" stroke-width="1"/>`;
+      }
+    }
+    // Ledger lines above the staff
+    if (step < 0) {
+      for (let s = -2; s >= step; s -= 2) {
+        const ly = staffTop + (s * lineGap / 2);
+        svg += `<line x1="${x - 11}" y1="${ly}" x2="${x + 11}" y2="${ly}" stroke="#1a1612" stroke-width="1"/>`;
+      }
+    }
+
+    // Accidental
+    if (accidental === '#') {
+      svg += `<text x="${x - 18}" y="${y + 5}" font-size="20" font-family="serif" fill="#1a1612" font-weight="bold">♯</text>`;
+    } else if (accidental === 'b') {
+      svg += `<text x="${x - 16}" y="${y + 5}" font-size="22" font-family="serif" fill="#1a1612" font-weight="bold">♭</text>`;
+    }
+
+    // Notehead — proper proportions
+    const isOpen = (p.duration === 'h' || p.duration === 'w' || p.duration === 'q');
+    // Default scales/melodies shown as whole notes (open) like the reference image
+    // unless a duration was explicitly given as q/e/h
+    const explicitDur = tokens.some(t => /[qhwe]$/.test(t));
+    const drawAsWhole = !explicitDur;
+
+    if (drawAsWhole) {
+      // Whole notes — open oval, no stem
+      svg += `<ellipse cx="${x}" cy="${y}" rx="8" ry="5.5" fill="none" stroke="#1a1612" stroke-width="1.8" transform="rotate(-15 ${x} ${y})"/>`;
+      svg += `<ellipse cx="${x}" cy="${y}" rx="5" ry="5" fill="#f5efe4" stroke="none"/>`;
+      // Inner highlight to give it the "hole" look of a whole note
+      svg += `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="2" fill="none" stroke="#1a1612" stroke-width="1.5" transform="rotate(60 ${x} ${y})"/>`;
+    } else {
+      const isHollow = (p.duration === 'h' || p.duration === 'w');
+      // Quarter/eighth/half notehead
+      svg += `<ellipse cx="${x}" cy="${y}" rx="7" ry="5" fill="${isHollow ? 'none' : '#1a1612'}" stroke="#1a1612" stroke-width="1.5" transform="rotate(-20 ${x} ${y})"/>`;
+
+      // Stem (not for whole notes)
+      if (p.duration !== 'w') {
+        const stemUp = step >= 4;
+        const stemX = stemUp ? x + 6 : x - 6;
+        const stemY1 = y;
+        const stemY2 = stemUp ? y - 35 : y + 35;
+        svg += `<line x1="${stemX}" y1="${stemY1}" x2="${stemX}" y2="${stemY2}" stroke="#1a1612" stroke-width="1.4"/>`;
+        // Flag for eighth notes
+        if (p.duration === 'e') {
+          const fx = stemX;
+          const fy = stemY2;
+          svg += `<path d="M ${fx} ${fy} Q ${fx + 10} ${fy + 5} ${fx + 8} ${fy + 17}" fill="#1a1612" stroke="#1a1612" stroke-width="1.6"/>`;
+        }
+      }
+    }
+
+    // Note name label below
+    svg += `<text x="${x}" y="${height - 15}" text-anchor="middle" font-size="14" font-family="Fraunces, serif" font-style="italic" fill="#1a1612">${p.note.replace(/\d/, '')}</text>`;
+
+    x += noteSpacing;
+  });
+
+  // Final bar line
+  svg += `<line x1="${width - rightPad}" y1="${staffTop}" x2="${width - rightPad}" y2="${staffTop + staffHeight}" stroke="#1a1612" stroke-width="1.5"/>`;
+  svg += '</svg>';
+  return svg;
+}
+
+// Proper treble clef as SVG path — looks like real engraving
+function renderTrebleClef(x, staffTop, lineGap) {
+  // Scale the clef path. The clef wraps around the G4 line (step 6 from top = 2nd line from bottom).
+  const cy = staffTop + 3 * lineGap; // center vertically on G line
+  const scale = lineGap / 6.5;
+  return `<g transform="translate(${x}, ${cy}) scale(${scale})">
+    <path d="M 0,-22
+             C -8,-22 -12,-14 -8,-6
+             C -4,2 4,6 6,14
+             C 8,22 4,28 -2,28
+             C -8,28 -10,24 -8,20
+             C -6,18 -4,18 -2,20
+             C 0,22 0,26 -4,26
+             M 0,-22 C 4,-22 8,-18 8,-12
+             C 8,-6 4,-2 0,2
+             C -4,6 -8,10 -8,16
+             C -8,24 -2,30 4,30
+             C 12,30 16,22 14,14
+             C 12,4 4,-2 0,-8
+             C -2,-12 -2,-16 0,-18
+             M 4,30 L 4,38
+             M 4,38 C 4,42 0,44 -4,42
+             C -8,40 -8,36 -4,34"
+          fill="none" stroke="#1a1612" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-4" cy="40" r="2" fill="#1a1612"/>
+  </g>`;
+}
+
+// Proper bass clef as SVG path
+function renderBassClef(x, staffTop, lineGap) {
+  // Bass clef wraps around F3 (step 2 from top = 2nd line from top)
+  const cy = staffTop + lineGap; // F line
+  const scale = lineGap / 7;
+  return `<g transform="translate(${x}, ${cy}) scale(${scale})">
+    <path d="M -8,-8
+             C -8,-14 -4,-18 2,-18
+             C 10,-18 16,-12 16,-2
+             C 16,8 10,18 0,22
+             C -6,24 -10,20 -10,16"
+          fill="#1a1612" stroke="#1a1612" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="20" cy="-8" r="2.5" fill="#1a1612"/>
+    <circle cx="20" cy="2" r="2.5" fill="#1a1612"/>
+  </g>`;
+}
+
+function renderKeyboard(notesStr) {
+  const tokens = notesStr.trim().split(/\s+/);
+  const parsed = tokens.map(parseNote).filter(Boolean);
+  const highlighted = new Set(parsed.map(p => p.note));
+
+  // Render 2 octaves starting from C4
+  const startOctave = 4;
+  const numOctaves = 2;
+  const whiteKeys = ['C','D','E','F','G','A','B'];
+  const blackKeyAfter = { 'C': 'C#', 'D': 'D#', 'F': 'F#', 'G': 'G#', 'A': 'A#' };
+
+  const whiteW = 32;
+  const whiteH = 130;
+  const blackW = 20;
+  const blackH = 80;
+  const totalWhite = whiteKeys.length * numOctaves;
+  const width = totalWhite * whiteW + 4;
+  const height = whiteH + 30;
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect width="${width}" height="${height}" fill="#f5efe4"/>`;
+
+  // White keys
+  let x = 2;
+  for (let oct = 0; oct < numOctaves; oct++) {
+    whiteKeys.forEach(w => {
+      const noteName = w + (startOctave + oct);
+      const isHi = highlighted.has(noteName);
+      svg += `<rect x="${x}" y="2" width="${whiteW}" height="${whiteH}" fill="${isHi ? '#b8893a' : '#fafafa'}" stroke="#1a1612" stroke-width="1"/>`;
+      if (isHi) {
+        svg += `<text x="${x + whiteW/2}" y="${whiteH - 8}" text-anchor="middle" font-size="11" font-family="monospace" fill="#1a1612" font-weight="bold">${noteName}</text>`;
+      } else if (w === 'C') {
+        svg += `<text x="${x + whiteW/2}" y="${whiteH - 8}" text-anchor="middle" font-size="9" font-family="monospace" fill="#4a3f2f" opacity="0.5">${noteName}</text>`;
+      }
+      x += whiteW;
+    });
+  }
+
+  // Black keys
+  x = 2;
+  for (let oct = 0; oct < numOctaves; oct++) {
+    whiteKeys.forEach(w => {
+      if (blackKeyAfter[w]) {
+        const noteName = blackKeyAfter[w] + (startOctave + oct);
+        const flatName = ({'C#':'Db','D#':'Eb','F#':'Gb','G#':'Ab','A#':'Bb'})[blackKeyAfter[w]] + (startOctave + oct);
+        const isHi = highlighted.has(noteName) || highlighted.has(flatName);
+        const bx = x + whiteW - blackW/2;
+        svg += `<rect x="${bx}" y="2" width="${blackW}" height="${blackH}" fill="${isHi ? '#a8392c' : '#1a1612'}" stroke="#1a1612" stroke-width="1"/>`;
+        if (isHi) {
+          svg += `<text x="${bx + blackW/2}" y="${blackH - 6}" text-anchor="middle" font-size="9" font-family="monospace" fill="#f5efe4" font-weight="bold">${noteName}</text>`;
+        }
+      }
+      x += whiteW;
+    });
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+function renderFretboard(notesStr) {
+  const tokens = notesStr.trim().split(/\s+/);
+  const parsed = tokens.map(parseNote).filter(Boolean);
+  const highlighted = new Set(parsed.map(p => p.note));
+
+  // Tuning based on instrument
+  let tuning, numFrets = 12;
+  if (state.instrument === 'Guitar') tuning = ['E2','A2','D3','G3','B3','E4'];
+  else if (state.instrument === 'Bass Guitar') tuning = ['E1','A1','D2','G2'];
+  else if (state.instrument === 'Ukulele') tuning = ['G4','C4','E4','A4'];
+  else if (state.instrument === 'Violin') tuning = ['G3','D4','A4','E5'];
+  else tuning = ['E2','A2','D3','G3','B3','E4']; // default
+
+  const numStrings = tuning.length;
+  const fretW = 50;
+  const stringGap = 22;
+  const startX = 60;
+  const width = startX + fretW * numFrets + 20;
+  const height = (numStrings - 1) * stringGap + 60;
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect width="${width}" height="${height}" fill="#ebe3d3"/>`;
+
+  // Frets (vertical lines)
+  for (let f = 0; f <= numFrets; f++) {
+    const fx = startX + f * fretW;
+    svg += `<line x1="${fx}" y1="20" x2="${fx}" y2="${20 + (numStrings-1) * stringGap}" stroke="#1a1612" stroke-width="${f === 0 ? 4 : 1.5}"/>`;
+    if (f > 0) {
+      svg += `<text x="${fx - fretW/2}" y="${height - 8}" text-anchor="middle" font-size="11" font-family="monospace" fill="#4a3f2f" opacity="0.7">${f}</text>`;
+    }
+  }
+  // Fret markers (3, 5, 7, 9, 12)
+  [3, 5, 7, 9, 12].forEach(f => {
+    if (f <= numFrets) {
+      const fx = startX + f * fretW - fretW/2;
+      const fy = 20 + ((numStrings - 1) * stringGap) / 2;
+      if (f === 12) {
+        svg += `<circle cx="${fx}" cy="${fy - 12}" r="4" fill="#8a6420" opacity="0.4"/>`;
+        svg += `<circle cx="${fx}" cy="${fy + 12}" r="4" fill="#8a6420" opacity="0.4"/>`;
+      } else {
+        svg += `<circle cx="${fx}" cy="${fy}" r="5" fill="#8a6420" opacity="0.3"/>`;
+      }
+    }
+  });
+
+  // Strings (horizontal)
+  for (let s = 0; s < numStrings; s++) {
+    const sy = 20 + s * stringGap;
+    const idx = numStrings - 1 - s; // top = highest string
+    const openNote = tuning[idx];
+    svg += `<line x1="${startX}" y1="${sy}" x2="${startX + numFrets * fretW}" y2="${sy}" stroke="#1a1612" stroke-width="${1 + s * 0.3}"/>`;
+    svg += `<text x="${startX - 12}" y="${sy + 4}" text-anchor="end" font-size="11" font-family="monospace" fill="#1a1612" font-weight="bold">${openNote.replace(/\d/, '')}</text>`;
+
+    // Highlight notes on this string
+    const openMidi = noteToMidi(openNote);
+    for (let f = 0; f <= numFrets; f++) {
+      const midi = openMidi + f;
+      const noteName = midiToNote(midi);
+      const flatName = midiToFlat(midi);
+      if (highlighted.has(noteName) || highlighted.has(flatName)) {
+        const fx = f === 0 ? startX - 14 : startX + (f - 0.5) * fretW;
+        svg += `<circle cx="${fx}" cy="${sy}" r="9" fill="#a8392c" stroke="#1a1612" stroke-width="1"/>`;
+        svg += `<text x="${fx}" y="${sy + 3}" text-anchor="middle" font-size="9" font-family="monospace" fill="#f5efe4" font-weight="bold">${noteName.replace(/\d/, '')}</text>`;
+      }
+    }
+  }
+
+  svg += '</svg>';
+  return svg;
+}
+
+function noteToMidi(note) {
+  const m = note.match(/^([A-G])([#b]?)(\d)$/);
+  if (!m) return 60;
+  const base = { 'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11 }[m[1]];
+  const acc = m[2] === '#' ? 1 : (m[2] === 'b' ? -1 : 0);
+  return base + acc + (parseInt(m[3]) + 1) * 12;
+}
+function midiToNote(midi) {
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  return names[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+function midiToFlat(midi) {
+  const names = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  return names[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+
+// ---------- METRONOME ----------
+function renderMetronome() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h2>Metronome</h2>
+      <div class="meta">Tempo & meter</div>
+    </div>
+    <div class="metronome">
+      <div class="metro-bpm-label">Beats per minute</div>
+      <div class="metro-display" id="bpm-display">${state.metro.bpm}</div>
+      <input type="range" min="40" max="240" value="${state.metro.bpm}" class="metro-slider" id="bpm-slider" oninput="updateBpm(this.value)"/>
+      <div class="metro-beats" id="metro-beats"></div>
+      <div class="metro-controls">
+        <select class="time-sig-select" id="time-sig" onchange="updateTimeSig(this.value)">
+          <option value="2" ${state.metro.timeSig === 2 ? 'selected' : ''}>2/4</option>
+          <option value="3" ${state.metro.timeSig === 3 ? 'selected' : ''}>3/4 — waltz</option>
+          <option value="4" ${state.metro.timeSig === 4 ? 'selected' : ''}>4/4 — common</option>
+          <option value="5" ${state.metro.timeSig === 5 ? 'selected' : ''}>5/4</option>
+          <option value="6" ${state.metro.timeSig === 6 ? 'selected' : ''}>6/8</option>
+          <option value="7" ${state.metro.timeSig === 7 ? 'selected' : ''}>7/8</option>
+        </select>
+        <button class="btn btn-primary" id="metro-toggle" onclick="toggleMetronome()">${state.metro.running ? '■ Stop' : '▶ Start'}</button>
+      </div>
+      <div style="margin-top:24px; font-size:14px; opacity:0.7; max-width:480px; margin-left:auto; margin-right:auto; line-height:1.5; font-style:italic;">
+        ${tempoMarking(state.metro.bpm)}
+      </div>
+    </div>
+  `;
+  renderBeatDots();
+}
+
+function tempoMarking(bpm) {
+  if (bpm < 60) return 'Largo — broadly, slowly';
+  if (bpm < 76) return 'Adagio — at ease';
+  if (bpm < 108) return 'Andante — at a walking pace';
+  if (bpm < 120) return 'Moderato — moderately';
+  if (bpm < 156) return 'Allegro — fast, brightly';
+  if (bpm < 176) return 'Vivace — lively';
+  return 'Presto — very fast';
+}
+
+function renderBeatDots() {
+  const wrap = document.getElementById('metro-beats');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  for (let i = 0; i < state.metro.timeSig; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'beat-dot' + (i === 0 ? ' downbeat' : '');
+    if (i === state.metro.beat && state.metro.running) dot.classList.add('active');
+    wrap.appendChild(dot);
+  }
+}
+
+function updateBpm(val) {
+  state.metro.bpm = parseInt(val);
+  document.getElementById('bpm-display').textContent = state.metro.bpm;
+  if (state.metro.running) {
+    stopMetronomeInterval();
+    startMetronomeInterval();
+  }
+  const help = document.querySelector('.metronome > div:last-child');
+  if (help) help.textContent = tempoMarking(state.metro.bpm);
+}
+
+function updateTimeSig(val) {
+  state.metro.timeSig = parseInt(val);
+  state.metro.beat = 0;
+  renderBeatDots();
+}
+
+function toggleMetronome() {
+  if (state.metro.running) {
+    stopMetronomeInterval();
+    state.metro.running = false;
+    document.getElementById('metro-toggle').textContent = '▶ Start';
+  } else {
+    state.metro.running = true;
+    state.metro.beat = 0;
+    document.getElementById('metro-toggle').textContent = '■ Stop';
+    startMetronomeInterval();
+  }
+  renderBeatDots();
+}
+
+function startMetronomeInterval() {
+  const tickMs = 60000 / state.metro.bpm;
+  const tick = () => {
+    playClick(state.metro.beat === 0);
+    document.querySelectorAll('.beat-dot').forEach((d, i) => d.classList.toggle('active', i === state.metro.beat));
+    state.metro.beat = (state.metro.beat + 1) % state.metro.timeSig;
+  };
+  tick();
+  state.metro.interval = setInterval(tick, tickMs);
+}
+function stopMetronomeInterval() {
+  if (state.metro.interval) clearInterval(state.metro.interval);
+  state.metro.interval = null;
+}
+
+// ---------- EAR TRAINING ----------
+const INTERVALS = [
+  { name: 'Minor 2nd', semis: 1 },
+  { name: 'Major 2nd', semis: 2 },
+  { name: 'Minor 3rd', semis: 3 },
+  { name: 'Major 3rd', semis: 4 },
+  { name: 'Perfect 4th', semis: 5 },
+  { name: 'Tritone', semis: 6 },
+  { name: 'Perfect 5th', semis: 7 },
+  { name: 'Minor 6th', semis: 8 },
+  { name: 'Major 6th', semis: 9 },
+  { name: 'Minor 7th', semis: 10 },
+  { name: 'Major 7th', semis: 11 },
+  { name: 'Octave', semis: 12 }
+];
+
+const CHORD_QUALITIES = [
+  { name: 'Major', intervals: [0, 4, 7] },
+  { name: 'Minor', intervals: [0, 3, 7] },
+  { name: 'Diminished', intervals: [0, 3, 6] },
+  { name: 'Augmented', intervals: [0, 4, 8] },
+  { name: 'Major 7', intervals: [0, 4, 7, 11] },
+  { name: 'Dominant 7', intervals: [0, 4, 7, 10] },
+  { name: 'Minor 7', intervals: [0, 3, 7, 10] }
+];
+
+const SCALES = [
+  { name: 'Major', intervals: [0,2,4,5,7,9,11,12] },
+  { name: 'Natural Minor', intervals: [0,2,3,5,7,8,10,12] },
+  { name: 'Harmonic Minor', intervals: [0,2,3,5,7,8,11,12] },
+  { name: 'Dorian', intervals: [0,2,3,5,7,9,10,12] },
+  { name: 'Mixolydian', intervals: [0,2,4,5,7,9,10,12] },
+  { name: 'Pentatonic Major', intervals: [0,2,4,7,9,12] }
+];
+
+function renderEarTraining() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h2>Ear Training</h2>
+      <div class="meta">Listen — then identify</div>
+    </div>
+    <div class="ear-area">
+      <div class="ear-mode-tabs">
+        <div class="ear-tab ${state.earMode === 'intervals' ? 'active' : ''}" onclick="setEarMode('intervals')">Intervals</div>
+        <div class="ear-tab ${state.earMode === 'chords' ? 'active' : ''}" onclick="setEarMode('chords')">Chord Quality</div>
+        <div class="ear-tab ${state.earMode === 'scales' ? 'active' : ''}" onclick="setEarMode('scales')">Scales</div>
+      </div>
+      <div id="ear-content"></div>
+      <div class="ear-score" id="ear-score">Score: ${state.earScore.correct} / ${state.earScore.total}</div>
+    </div>
+  `;
+  newEarQuestion();
+}
+
+function setEarMode(mode) {
+  state.earMode = mode;
+  state.earScore = { correct: 0, total: 0 };
+  renderEarTraining();
+}
+
+function newEarQuestion() {
+  const content = document.getElementById('ear-content');
+  if (!content) return;
+  let pool, correctIdx;
+  if (state.earMode === 'intervals') pool = INTERVALS;
+  else if (state.earMode === 'chords') pool = CHORD_QUALITIES;
+  else pool = SCALES;
+
+  correctIdx = Math.floor(Math.random() * pool.length);
+  const rootMidi = 57 + Math.floor(Math.random() * 12); // around A3-A4
+  state.earCurrent = { pool, correctIdx, rootMidi };
+
+  // Generate 4 options (1 correct + 3 distractors)
+  const indices = new Set([correctIdx]);
+  while (indices.size < Math.min(4, pool.length)) {
+    indices.add(Math.floor(Math.random() * pool.length));
+  }
+  const optionList = [...indices].sort(() => Math.random() - 0.5);
+
+  content.innerHTML = `
+    <button class="ear-play-btn" onclick="playEarQuestion()">▶ Play</button>
+    <div class="ear-options" id="ear-options">
+      ${optionList.map(i => `<div class="ear-option" data-idx="${i}" onclick="answerEar(${i})">${pool[i].name}</div>`).join('')}
+    </div>
+    <div class="ear-feedback" id="ear-feedback"></div>
+  `;
+  setTimeout(playEarQuestion, 200);
+}
+
+function playEarQuestion() {
+  const { pool, correctIdx, rootMidi } = state.earCurrent;
+  const ctx = getCtx();
+  const item = pool[correctIdx];
+  // Ear training always uses piano for consistency
+  const pianoTimbre = TIMBRES.piano;
+
+  if (state.earMode === 'intervals') {
+    // Play ascending: root, then root + semis
+    playTone(midiToNote(rootMidi), ctx.currentTime, 1.2, pianoTimbre);
+    playTone(midiToNote(rootMidi + item.semis), ctx.currentTime + 0.8, 1.4, pianoTimbre);
+  } else if (state.earMode === 'chords') {
+    item.intervals.forEach(iv => {
+      playTone(midiToNote(rootMidi + iv), ctx.currentTime, 2.2, pianoTimbre);
+    });
+  } else {
+    // scale
+    item.intervals.forEach((iv, i) => {
+      playTone(midiToNote(rootMidi + iv), ctx.currentTime + i * 0.32, 0.55, pianoTimbre);
+    });
+  }
+}
+
+function answerEar(idx) {
+  const { correctIdx, pool } = state.earCurrent;
+  state.earScore.total++;
+  const options = document.querySelectorAll('.ear-option');
+  options.forEach(opt => {
+    const i = parseInt(opt.dataset.idx);
+    if (i === correctIdx) opt.classList.add('correct');
+    else if (i === idx) opt.classList.add('wrong');
+    opt.onclick = null;
+  });
+  const feedback = document.getElementById('ear-feedback');
+  if (idx === correctIdx) {
+    state.earScore.correct++;
+    feedback.innerHTML = `<span style="color:var(--moss)">Correct — that was a ${pool[correctIdx].name}.</span>`;
+  } else {
+    feedback.innerHTML = `<span style="color:var(--rouge)">Not quite. That was a ${pool[correctIdx].name}.</span>`;
+  }
+  document.getElementById('ear-score').textContent = `Score: ${state.earScore.correct} / ${state.earScore.total}`;
+  setTimeout(newEarQuestion, 1800);
+}
+
+// ---------- QUIZ ----------
+const QUIZ_BANK = {
+  beginner: [
+    { q: 'How many lines are on a musical staff?', opts: ['4', '5', '6', '7'], a: 1 },
+    { q: 'Which note duration is the longest?', opts: ['Quarter note', 'Half note', 'Whole note', 'Eighth note'], a: 2 },
+    { q: 'A sharp (♯) raises a note by how much?', opts: ['Half step', 'Whole step', 'Two half steps', 'An octave'], a: 0 },
+    { q: 'What does 4/4 time mean?', opts: ['4 measures, 4 beats', '4 beats per measure, quarter note gets the beat', '4 notes per beat', '4 quarter notes total'], a: 1 },
+    { q: 'Which clef is used for high-pitched instruments?', opts: ['Bass clef', 'Treble clef', 'Alto clef', 'Tenor clef'], a: 1 },
+    { q: 'The notes in the C major scale are:', opts: ['C D E F G A B', 'C D# E F G A B', 'C D E F# G A B', 'C D Eb F G A Bb'], a: 0 },
+    { q: 'How many half steps are in a whole step?', opts: ['1', '2', '3', '4'], a: 1 }
+  ],
+  intermediate: [
+    { q: 'A perfect fifth above C is:', opts: ['F', 'G', 'A', 'E'], a: 1 },
+    { q: 'How many sharps are in the key of D major?', opts: ['1', '2', '3', '4'], a: 1 },
+    { q: 'A minor triad consists of:', opts: ['Root, major 3rd, perfect 5th', 'Root, minor 3rd, perfect 5th', 'Root, major 3rd, diminished 5th', 'Root, minor 3rd, diminished 5th'], a: 1 },
+    { q: 'The relative minor of G major is:', opts: ['E minor', 'A minor', 'D minor', 'B minor'], a: 0 },
+    { q: 'In a major key, the V chord is:', opts: ['Minor', 'Major', 'Diminished', 'Augmented'], a: 1 },
+    { q: 'How many flats are in Bb major?', opts: ['1', '2', '3', '4'], a: 1 },
+    { q: 'A tritone is also known as:', opts: ['Perfect 4th', 'Augmented 4th / Diminished 5th', 'Major 3rd', 'Minor 6th'], a: 1 }
+  ],
+  advanced: [
+    { q: 'The Dorian mode is the major scale starting from which degree?', opts: ['1st', '2nd', '3rd', '4th'], a: 1 },
+    { q: 'A secondary dominant V/V in C major is:', opts: ['G7', 'D7', 'A7', 'E7'], a: 1 },
+    { q: 'Which mode has a flat 2 and is the darkest?', opts: ['Phrygian', 'Locrian', 'Aeolian', 'Mixolydian'], a: 1 },
+    { q: 'A Cmaj7 chord contains:', opts: ['C E G Bb', 'C E G B', 'C Eb G B', 'C E G# B'], a: 1 },
+    { q: 'In modal interchange, borrowing the iv chord in C major gives you:', opts: ['Dm', 'F', 'Fm', 'Em'], a: 2 },
+    { q: 'The Lydian mode differs from major by which note?', opts: ['Raised 4th', 'Lowered 7th', 'Raised 5th', 'Lowered 3rd'], a: 0 },
+    { q: 'A tritone substitution for G7 (in jazz) is:', opts: ['C7', 'Db7', 'F7', 'A7'], a: 1 }
+  ]
+};
+
+function renderQuiz() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h2>Practice Quiz</h2>
+      <div class="meta">${state.level}</div>
+    </div>
+    <div class="quiz-area">
+      <div class="quiz-stats" id="quiz-stats">Score: ${state.quizScore.correct} / ${state.quizScore.total}</div>
+      <div id="quiz-content"></div>
+    </div>
+  `;
+  newQuizQuestion();
+}
+
+function newQuizQuestion() {
+  const bank = QUIZ_BANK[state.level] || QUIZ_BANK.beginner;
+  const idx = Math.floor(Math.random() * bank.length);
+  state.quizCurrent = { ...bank[idx], idx };
+  const content = document.getElementById('quiz-content');
+  content.innerHTML = `
+    <div class="quiz-question">${state.quizCurrent.q}</div>
+    <div class="quiz-options">
+      ${state.quizCurrent.opts.map((o, i) => `<div class="quiz-option" data-i="${i}" onclick="answerQuiz(${i})">${o}</div>`).join('')}
+    </div>
+    <div class="ear-feedback" id="quiz-feedback" style="text-align:center;margin-top:18px;"></div>
+  `;
+}
+
+function answerQuiz(idx) {
+  const correct = state.quizCurrent.a;
+  state.quizScore.total++;
+  document.querySelectorAll('.quiz-option').forEach(opt => {
+    const i = parseInt(opt.dataset.i);
+    if (i === correct) opt.classList.add('correct');
+    else if (i === idx) opt.classList.add('wrong');
+    opt.onclick = null;
+  });
+  const fb = document.getElementById('quiz-feedback');
+  if (idx === correct) {
+    state.quizScore.correct++;
+    fb.innerHTML = '<span style="color:var(--moss);font-style:italic;">Correct.</span>';
+  } else {
+    fb.innerHTML = `<span style="color:var(--rouge);font-style:italic;">Not quite — correct answer was "${state.quizCurrent.opts[correct]}".</span>`;
+  }
+  document.getElementById('quiz-stats').textContent = `Score: ${state.quizScore.correct} / ${state.quizScore.total}`;
+  setTimeout(newQuizQuestion, 2000);
+}
+
+</script>
+</body>
+</html>
